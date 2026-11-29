@@ -1,6 +1,7 @@
 import {copyFileSync,cpSync,mkdirSync,rmSync,writeFileSync,readFileSync,statSync} from 'node:fs';
 import {dirname,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),out=resolve(root,'dist');
 const catalog=JSON.parse(readFileSync(resolve(root,'site/catalogue.json'),'utf8'));
@@ -12,7 +13,10 @@ const files=l=>[...new Set([...(l.sessions||[]).map(s=>s.pdf),'eleves/sur-pc/res
 // Only the explicitly listed pupil resources are published; teacher files stay private.
 const seen=new Set();for(const l of catalog){if(!levels.includes(l.level)||!/^[a-z0-9-]+$/.test(l.slug)||seen.has(path(l)))throw Error('Entrée de catalogue incorrecte');seen.add(path(l));for(const f of l.source?files(l).map(f=>l.source+'/'+f):[l.page])if(!statSync(resolve(root,f)).isFile())throw Error('Source manquante : '+f);}
 const nav=`<nav class="site-nav" aria-label="Navigation principale"><a class="site-brand" href="/">Mon espace techno</a><div class="site-links"><details class="level-menu"><summary>Niveaux</summary><div>${levels.map(l=>`<a href="/${l}/">${label(l)}</a>`).join('')}</div></details><a href="/mini-jeux/">Mini-jeux</a><a href="/evaluations/">Contrôles</a></div></nav>`;
-const arcadeCard='<aside class="portal-note arcade-entry" data-resource data-keywords="minijeux jeux vidéo HTML IA intelligence artificielle ChatGPT Gemini"><h2>Atelier mini-jeux</h2><p>Publie le jeu HTML de ton binôme et essaie ceux des autres classes.</p><a href="/mini-jeux/deposer/">Déposer un jeu</a> · <a href="/mini-jeux/">Voir la galerie</a></aside>';
+const arcadeCard=`<aside class="portal-note arcade-entry" data-resource data-keywords="minijeux jeux vidéo HTML IA intelligence artificielle ChatGPT Gemini Tomo Valley Drift">
+  <h2>Atelier mini-jeux</h2><p>Publie le jeu HTML de ton binôme et essaie ceux des autres classes.</p>
+  <a href="/mini-jeux/deposer/">Déposer un jeu</a> · <a href="/mini-jeux/">Voir la galerie</a> · <a href="/jeux/tomo-valley-drift/">Jouer à Tomo Valley Drift</a>
+</aside>`;
 const footer='<footer class="portal-footer">Espace élèves · Technologie<br><a href="/professeur/">Espace professeur</a></footer>';
 const crumbs=(l,activity)=>`<nav class="breadcrumbs" aria-label="Fil d’Ariane"><a href="/">Accueil</a> / <a href="/${l.level}/">${label(l.level)}</a> / ${activity ? `<a href="${path(l)}">${esc(l.title)}</a> / <span aria-current="page">${esc(activity)}</span>` : `<span aria-current="page">${esc(l.title)}</span>`}</nav>`;
 const page=(title,body)=>`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Technologie</title><link rel="stylesheet" href="/navigation.css"></head><body class="portal">${nav}<main>${body}</main>${footer}</body></html>`;
@@ -92,6 +96,10 @@ for(const [route,source,title] of arcadeRoutes){
  write(route+'/index.html',page(title,body).replace('</head>',head+'</head>'));
 }
 for(const asset of ['arcade.js','arcade.css'])copyFileSync(resolve(root,'site/mini-jeux',asset),resolve(out,'mini-jeux',asset));
+const driftDirectory = 'jeux/tomo-valley-drift';
+const driftOutput = resolve(out, driftDirectory);
+cpSync(resolve(root, 'site', driftDirectory), driftOutput, {recursive: true});
+execFileSync('python3', [resolve(root, 'scripts/build-drift-download.py'), driftOutput], {stdio: 'inherit'});
 for(const dir of ['codage','evaluations','professeur'])cpSync(resolve(root,'site',dir),resolve(out,dir),{recursive:true});
 // Keep stable asset URLs for older tabs. New pages load the matching renderer.
 const evaluationPages = ['evaluations/index.html','professeur/index.html'];

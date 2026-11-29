@@ -15,6 +15,10 @@
 .arcade :is(button,input,select,textarea,a):focus-visible { outline: 3px solid #ca651d; outline-offset: 3px; }
 .arcade-panel, .arcade-card, .arcade-empty, .arcade-admin { background: white; border: 1px solid var(--nav-line); border-radius: 14px; }
 .arcade-panel, .arcade-empty, .arcade-admin { padding: clamp(1rem,3vw,1.8rem); }
+.arcade-feature { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+.arcade-feature img { width: min(9rem, 100%); height: auto; border-radius: 8px; }
+.arcade-feature > div { flex: 1 1 16rem; }
+.arcade-feature p { margin-bottom: 0; }
 .arcade-admin { justify-content: space-between; margin-bottom: 1.1rem; }
 .arcade-empty { background: #fafdfe; border-style: dashed; }
 .arcade-empty h2, .arcade-success h2 { margin-top: 0; }

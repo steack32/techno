@@ -1,0 +1,11 @@
+Tomo Valley Drift — Côte Blanche · Matériaux de la chaussée
+
+Photographie de base : « Carrefour Nouméa.jpg », Austellmere, Wikimedia Commons.
+https://commons.wikimedia.org/wiki/File:Carrefour_Noum%C3%A9a.jpg
+Licence Creative Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+
+La texture de chaussée reprend la version recadrée et teintée « NC51Chaussee_Color » du circuit Windows Côte Blanche.
+Adaptation Web : correction des raccords, ajout d'un agrégat minéral et génération des cartes de normales et de rugosité.
+Ces adaptations sont distribuées sous CC BY 4.0. Texte de la licence : CC-BY-4.0.txt.
+Les matériaux du bas-côté et du terrain réutilisent les teintes de la version précédente. Pavage et eau sont de nouvelles créations procédurales.

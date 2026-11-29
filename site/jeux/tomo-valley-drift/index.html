@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#122022"><title>Tomo Valley Drift · Nouvelle-Calédonie</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23172323'/%3E%3Cpath d='M9 45 26 17h10L19 45zm16 0 17-28h12L37 45z' fill='%23d4f876'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css?v=4">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/","./js/car.js":"./js/car.js?v=4","./js/drive.js":"./js/drive.js?v=4","./js/effects.js":"./js/effects.js?v=4","./js/garage.js":"./js/garage.js?v=4","./js/ghost.js":"./js/ghost.js?v=4","./js/historic-data.js":"./js/historic-data.js?v=4","./js/historic-terrain.js":"./js/historic-terrain.js?v=4","./js/historic-track.js":"./js/historic-track.js?v=4","./js/judge-course.js":"./js/judge-course.js?v=4","./js/main.js":"./js/main.js?v=4","./js/race-rules.js":"./js/race-rules.js?v=4","./js/reflections.js":"./js/reflections.js?v=4","./js/roadside.js":"./js/roadside.js?v=4","./js/scenery.js":"./js/scenery.js?v=4","./js/selection.js":"./js/selection.js?v=4","./js/sky.js":"./js/sky.js?v=4","./js/surfaces.js":"./js/surfaces.js?v=4","./js/touch.js":"./js/touch.js?v=4","./js/track.js":"./js/track.js?v=4","./js/vehicle-specs.js":"./js/vehicle-specs.js?v=4","./js/venues.js":"./js/venues.js?v=4","./js/world.js":"./js/world.js?v=4"}}</script>
+</head><body data-mode="menu">
+<main id="screen" aria-label="Tomo Valley Drift, jeu de drift en Nouvelle-Calédonie">
+ <div id="scene" aria-label="Vue du circuit en trois dimensions"></div><div class="shade"></div>
+ <header class="topbar">
+  <div class="brand" aria-label="Tomo Valley Drift"><i class="brandmark" aria-hidden="true"><b></b><b></b><b></b></i><span><strong>TOMO</strong><em>VALLEY DRIFT</em></span></div>
+  <div class="topactions">
+   <button class="icon-btn" id="mute" aria-label="Couper le son" title="Son · M"><svg viewBox="0 0 24 24"><path d="M4 10h4l5-4v12l-5-4H4z"/><path class="soundon" d="M16 9c2 2 2 4 0 6m3-9c4 4 4 8 0 12"/><path class="soundoff" d="m16 9 6 6m0-6-6 6"/></svg></button>
+   <button class="icon-btn" id="options" aria-label="Réglages" title="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h8m4 0h4M4 17h3m4 0h9"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+   <button class="icon-btn" id="fullscreen" aria-label="Plein écran" title="Plein écran · F"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+   <button class="icon-btn" id="pause-toggle" aria-label="Pause" title="Pause · Échap"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg></button>
+  </div>
+ </header>
+ <section id="menu" aria-label="Choix de la spéciale">
+  <div class="intro"><div class="event-label"><i></i><span id="course-format">SPÉCIALE</span><b>/</b><span id="course-location">NOUMÉA</span></div>
+   <h1 id="course-title">CÔTE<br>BLANCHE</h1>
+   <p class="lede" id="course-copy">Enchaîne les glisses au bord de la baie de Sainte-Marie.</p>
+   <div class="event-picker" role="group" aria-label="Épreuve">
+    <button type="button" id="event-drift" aria-pressed="true">Défi drift</button><button type="button" id="event-chrono" aria-pressed="false">Contre-la-montre</button>
+   </div>
+   <span class="event-record" id="event-record"></span>
+   <div class="start-row"><button class="primary" id="start" disabled><i class="play-ico" aria-hidden="true"></i><span id="start-label">Chargement du circuit…</span></button><button class="secondary-action" id="courses">Circuits</button><button class="secondary-action" id="garage">Garage</button></div>
+   <p class="menu-error" id="menu-error" role="status" hidden></p>
+   <div class="loading" id="load-progress" aria-hidden="true"><span></span></div>
+  </div>
+  <aside class="route-card" aria-label="Aperçu du circuit">
+   <div class="card-head"><span>TRACÉ DU CIRCUIT</span><span class="north">N <i></i></span></div>
+   <svg id="route-sketch" viewBox="0 0 275 100" aria-label="Tracé du circuit"></svg>
+   <div class="route-bottom"><strong id="route-length">—</strong><span><span id="course-kind">3 secteurs</span> <i></i> Asphalte</span></div>
+  </aside>
+  <footer class="menufoot"><div class="car-id"><span class="car-swatch" id="car-swatch"></span><span id="car-make">ISUZU</span> <strong id="car-model">D-MAX</strong></div><button class="secondary-action foot-controls" id="controls">Commandes</button><div class="venue">PACIFIQUE SUD <i></i> NOUVELLE-CALÉDONIE</div></footer>
+ </section>
+ <div id="perf" hidden></div>
+ <section id="hud" aria-label="Instruments de conduite">
+  <div class="stagebox"><div class="micro" id="sect-number">SECTEUR 01 / 03</div><strong id="sect-name">La Promenade</strong><div class="progress"><i id="stage-progress"></i></div><small id="race-objective"></small></div>
+  <div class="clockbox"><span class="micro">CHRONO</span><b id="clock">0:00,00</b><small id="chrono-delta" hidden></small></div>
+  <div class="combo" id="combo"><span class="micro">DRIFT <b id="mult">×1,0</b></span><strong id="float-score">+0</strong><div class="combo-bar"><i></i></div></div>
+  <div class="drivemap"><svg id="drive-map" viewBox="0 0 178 105"></svg><div class="micro"><span id="distance-left">—</span> <b>AVANT L’ARRIVÉE</b></div></div>
+  <div class="telemetry"><div class="nscore"><b id="points">0</b> <span>PTS DRIFT</span></div><div class="speedline"><b id="speed">0</b><div><span>KM/H</span><strong id="gear">1</strong></div></div><div class="rpm"><i id="rpm"></i></div></div>
+  <div class="countbox" id="countbox" aria-live="polite"><strong id="count"></strong><small id="count-desc"></small></div>
+  <div id="toast" aria-live="polite"></div>
+ </section>
+ <div id="touch-ui" role="group" aria-label="Commandes tactiles">
+  <button type="button" id="touch-wheel" class="drive-control" aria-label="Volant et gaz. Maintiens pour accélérer, glisse de côté pour braquer et vers le bas pour freiner.">
+   <svg class="wheel-face" viewBox="0 0 88 88" aria-hidden="true">
+    <circle class="control-base" cx="44" cy="44" r="42"/>
+    <g class="wheel-rotor">
+     <circle class="wheel-rim" cx="44" cy="44" r="31"/>
+     <path class="wheel-spokes" d="m15 37 20 2q9 2 18 0l20-2-2 7-17 5q-4 1-5 5l-2 18h-6l-2-18q-1-4-5-5l-17-5Z"/>
+     <circle class="wheel-hub" cx="44" cy="44" r="8"/>
+     <path class="wheel-stripe" d="M40.5 13.2q3.5-.4 7 0"/>
+    </g>
+   </svg>
+   <span class="pedal-meter" aria-hidden="true"><i></i></span>
+   <span class="drive-caption" id="touch-pedal" aria-hidden="true">Volant · Gaz</span>
+  </button>
+  <button type="button" id="touch-handbrake" class="drive-control" aria-label="Frein à main. Maintiens pour le serrer." aria-pressed="false">
+   <svg class="hand-face" viewBox="0 0 76 69" aria-hidden="true">
+    <rect class="control-base" x="3" y="2" width="70" height="64" rx="17"/>
+    <path class="lever-track" d="M17 40q2-15 12-23"/>
+    <path class="lever-mount" d="M35 55v-5a9 9 0 0 1 18 0v5zm-3 2h24"/>
+    <g class="lever-arm"><path class="lever-stem" d="M44 49 29 19"/><path class="lever-grip" d="m34 29-7-14"/></g>
+    <circle class="lever-pivot" cx="44" cy="49" r="3"/>
+   </svg>
+   <span class="drive-caption" aria-hidden="true">Frein à main</span>
+  </button>
+ </div>
+ <div id="dialog" hidden><section role="dialog" aria-modal="true" aria-labelledby="dlg-title" class="panel" tabindex="-1"><div class="dlg-head"><span id="dlg-kicker">TOMO VALLEY DRIFT</span><button class="icon-btn" id="close-dialog" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><h2 id="dlg-title"></h2><div id="dlg-main"></div></section></div>
+ <div id="fatal" hidden><div><span class="event-label">TOMO VALLEY DRIFT</span><h2>Affichage 3D indisponible</h2><p id="fatal-text">Active l’accélération graphique de ton navigateur et recharge la page.</p><a class="primary" id="fatal-download" href="./Cote-Blanche-ThreeJS.zip?v=4" download="Tomo-Valley-Drift-v4.zip">Télécharger la version PC</a><button class="linebutton" onclick="location.reload()">Réessayer</button><button class="linebutton" id="fatal-close">Retour à l’accueil</button></div></div>
+ <noscript>Active JavaScript pour jouer à Tomo Valley Drift.</noscript>
+</main>
+<script type="module" src="./js/main.js?v=4"></script>
+</body></html>
