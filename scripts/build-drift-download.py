@@ -39,7 +39,7 @@ def data_url(path):
     if path.suffix == '.hdr':
         mime = 'application/octet-stream'
     return 'data:' + mime + ';base64,' + base64.b64encode(path.read_bytes()).decode()
-resources = sorted(p for p in (root/'assets').rglob('*') if p.suffix in ('.webp','.hdr','.jpg','.glb'))
+resources = sorted(p for p in (root/'assets').rglob('*') if p.suffix in ('.webp','.hdr','.jpg','.glb','.wav'))
 assets = {str(p.relative_to(root)): data_url(p) for p in resources}
 def safe_json(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(',',':')).replace('<','\\u003c')
@@ -71,6 +71,7 @@ html=re.sub(r'href="\./Cote-Blanche-ThreeJS\.zip(?:\?[^"]*)?" download(?:="[^"]*
 credits = [
     ('assets/surf/Credits.txt', 'Credits/Chaussee.txt'),
     ('assets/surf/CC-BY-4.0.txt', 'Credits/CC-BY-4.0.txt'),
+    ('assets/audio/Credits.txt', 'Credits/Moteurs.txt'),
     ('assets/sky-credits.txt', 'Credits/Ciel.txt'),
     ('vendor/THREE-LICENSE.txt', 'Credits/ThreeJS.txt'),
 ]

@@ -1,6 +1,11 @@
 import {judgeCourses,apexTarget} from './judge-course.js';
 
 const unit=v=>Math.max(0,Math.min(1,v));
+export const comboGrace=1.3;
+export function scoresDrift(st){
+ const angle=Math.abs(st.slip);
+ return st.surface==='asphalt'&&st.speed>=6&&st.longitudinal>3&&angle>=Math.PI/30&&angle<76*Math.PI/180;
+}
 export function newRun(course,challenge){
  return {course,zones:challenge?judgeCourses[course.id]:[],index:0,active:null,results:[],
   furthest:0,gate:1,gateCount:Math.ceil(course.distance/65),reason:''};
@@ -27,7 +32,7 @@ export function measureRun(run,st,previous){
   const travel=Math.min(ds,Math.max(0,Math.min(zone.exit,station)-Math.max(zone.entry,station-ds)));
   const angle=Math.abs(st.slip)*180/Math.PI;
   const courseSpeed=st.vx*st.road.tx+st.vz*st.road.tz;
-  const good=st.surface==='asphalt'&&st.longitudinal>3&&courseSpeed>4&&angle>=7&&angle<76;
+  const good=scoresDrift(st)&&courseSpeed>4;
   const steeringQuality=unit((angle-4)/13)*unit((75-angle)/27);
   if(st.wallCooldown>previous.wallCooldown+.1)a.invalid=true;
   if(good&&travel){
@@ -36,7 +41,7 @@ export function measureRun(run,st,previous){
    a.chain+=travel;a.gap=0;a.longest=Math.max(a.longest,a.chain);
    const proximity=unit(1-Math.abs(station-zone.apex)/13)*unit(1-Math.abs(st.lateral-a.target)/4.8);
    a.clip=Math.max(a.clip,proximity);
-  }else if(travel){a.gap+=travel;if(a.gap>4)a.chain=0;}
+  }else if(travel){a.gap+=travel;if(a.gap>6)a.chain=0;}
   if(travel&&station>=zone.exit-14&&st.surface==='asphalt'){
    const headingError=Math.atan2(Math.sin(st.heading-Math.atan2(st.road.tx,st.road.tz)),Math.cos(st.heading-Math.atan2(st.road.tx,st.road.tz)));
    a.exitSum+=travel*unit(1-Math.abs(headingError)/.62)*unit(1-angle/48)*unit(courseSpeed/9);

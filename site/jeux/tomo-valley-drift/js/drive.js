@@ -6,11 +6,11 @@ const clamp=(n,a,b)=>Math.min(b,Math.max(n,a));
 const damp=(a,b,h,dt)=>a+(b-a)*(1-Math.exp(-h*dt));
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const STEP=1/120;
-export function spawn(s=track.start, lane=-2.1){
+export function spawn(s=track.start, lane=-2.1, car=vehicles.dmax){
  const r=track.sample(s), p=track.point(r,lane);
  return {x:p.x,z:p.z,y:p.y, heading:Math.atan2(r.tx,r.tz),vx:0,vz:0,speed:0,longitudinal:0,slip:0,steer:0,yawRate:0,
-    wheelAngle:0,roll:0,pitch:0,s:r.s,maxS:r.s,lateral:lane,road:r,surface:'asphalt',gear:1,rpm:890,
-    safeS:s, offCourse:false, steerAngle:0, handbrake:0,throttle:0,brake:0,time:0,shiftAt:-1,reverseWait:0,wallCooldown:0,gearGrace:.2};
+    wheelAngle:0,roll:0,pitch:0,s:r.s,maxS:r.s,lateral:lane,road:r,surface:'asphalt',gear:1,rpm:car.idleRpm,
+    safeS:s, offCourse:false, steerAngle:0, handbrake:0,throttle:0,brake:0,drift:0,driftSide:0,time:0,shiftAt:-1,reverseWait:0,wallCooldown:0,gearGrace:.2};
 }
 export function stepCar(st,input,dt=STEP,car=vehicles.dmax,contacts=null){
  st.time+=dt;
@@ -19,8 +19,18 @@ export function stepCar(st,input,dt=STEP,car=vehicles.dmax,contacts=null){
  const fx=Math.sin(st.heading),fz=Math.cos(st.heading),sx=fz,sz=-fx;
  const forward=st.vx*fx+st.vz*fz, lateral=st.vx*sx+st.vz*sz, speed=Math.hypot(forward,lateral);
  const loose=st.surface==='grass'||st.surface==='gravel';
- st.steer=damp(st.steer,steer,Math.abs(steer)<Math.abs(st.steer)?10.0:6.0,dt);
- st.steerAngle=st.steer*(.19+.44/(1+speed*.052))*car.turn;
+ const unwinding=st.steer*steer<0 || Math.abs(steer)<Math.abs(st.steer);
+ st.steer=damp(st.steer,steer,unwinding?12:6.6,dt);
+ st.steerAngle=st.steer*(.125+.48/(1+speed*.073))*car.turn;
+ // A short pull in a turn breaks rear traction. Keeping some steering and
+ // throttle holds the slide; lifting, centring or countersteering ends it.
+ const moving=clamp((forward-3)/5,0,1);
+ if(hand>.12 && Math.abs(st.steer)>.08)st.driftSide=Math.sign(st.steer);
+ const steeringIntoSlide=Math.max(0,st.steer*st.driftSide);
+ const entry=hand*clamp(steeringIntoSlide*4,0,1);
+ const sustain=st.drift>.12?throttle*clamp((steeringIntoSlide-.045)*2.8,0,.88):0;
+ const driftTarget=moving*(1-brake)*Math.max(entry,sustain);
+ st.drift=damp(st.drift,driftTarget,driftTarget>st.drift?13:3.9,dt);
  st.reverseWait=brake>.3&&throttle<.1&&Math.abs(forward)<1?st.reverseWait+dt:0;
  const inReverse=st.gear===-1&&throttle<.1||st.reverseWait>.27;
  const direction=forward<-.4?-1:1;
@@ -34,21 +44,25 @@ export function stepCar(st,input,dt=STEP,car=vehicles.dmax,contacts=null){
  const wheelbase=2*car.axle, a=wheelbase*(1-car.frontLoad), b=wheelbase*car.frontLoad;
  const loadTransfer=clamp(drive*.0085,-.115,.075);
  const frontLoad=car.frontLoad-loadTransfer;
- const mu=(st.surface==='grass'?.54:st.surface==='gravel'?.70:st.surface==='promenade'?.96:1.20)*car.grip;
+ const mu=(st.surface==='grass'?.57:st.surface==='gravel'?.77:st.surface==='promenade'?.98:1.25)*car.grip;
  const slipF=Math.atan2(lateral+a*st.yawRate,Math.max(1.9,Math.abs(forward)))-st.steerAngle*direction;
  const slipR=Math.atan2(lateral-b*st.yawRate,Math.max(1.9,Math.abs(forward)));
  const cornerDemand=clamp((Math.abs(st.steerAngle)*.95+Math.abs(slipR)*1.75)*speed/5,0,1);
  const powerSlip=throttle*(1-car.frontDrive)*car.powerOversteer*cornerDemand;
  const fMax=9.81*mu*frontLoad*(1-.16*throttle*car.frontDrive);
- const rMax=9.81*mu*(1-frontLoad)*(1-.89*hand)*(1-powerSlip);
+ const rMax=9.81*mu*(1-frontLoad)*(1-.47*hand-.17*st.drift)*(1-powerSlip);
  const frontForce=-fMax*Math.tanh(slipF*8.2),rearForce=-rMax*Math.tanh(slipR*8.8);
  const sideForce=frontForce*Math.cos(st.steerAngle)+rearForce;
  const alongForce=drive-frontForce*Math.sin(st.steerAngle);
  const bodySlip=Math.atan2(lateral,Math.max(2,Math.abs(forward)));
- const stability=(car.frontDrive+.30)*(1-hand);
  const moment=(a*frontForce*Math.cos(st.steerAngle)-b*rearForce)/(wheelbase*wheelbase*car.yawInertia);
  const roadYaw=forward*Math.tan(st.steerAngle)/wheelbase;
- const fastYaw=st.yawRate+(moment-st.yawRate*(.48+stability*.85)+clamp(bodySlip,-1.2,1.2)*stability*3.1)*dt;
+ const cornerRate=9.81*mu/Math.max(speed,5);
+ const targetSlip=-st.driftSide*st.drift*(.34+.16*steeringIntoSlide);
+ const slipError=clamp(bodySlip-targetSlip,-1.35,1.35);
+ const yawTarget=clamp(roadYaw,-cornerRate,cornerRate)+3.9*slipError;
+ const yawAssist=moving*(loose?2.5:4.0);
+ const fastYaw=st.yawRate+(.76*moment-.85*st.yawRate+yawAssist*(yawTarget-st.yawRate))*dt;
  const rolling=clamp((speed-2.7)/3.9,0,1);
  st.yawRate=clamp(damp(st.yawRate,roadYaw,10,dt)*(1-rolling)+fastYaw*rolling,-2.9,2.9);
  st.vx+=(fx*alongForce+sx*sideForce)*dt;st.vz+=(fz*alongForce+sz*sideForce)*dt;
@@ -75,7 +89,12 @@ export function stepCar(st,input,dt=STEP,car=vehicles.dmax,contacts=null){
  }
  if(prevGear!==st.gear){st.shiftAt=st.time;st.gearGrace=.18;}
  const gearScale=st.gear<0?9:shiftBands[st.gear]*car.gearing;
- st.rpm=damp(st.rpm,clamp(850+st.speed/gearScale*3700+throttle*310+hand*230,850,5150)*car.revs,7.1,dt);
+ const roadRevs=Math.abs(st.longitudinal)/gearScale*(car.redline*.94-car.idleRpm);
+ const pedal=st.gear<0?brake:throttle;
+ const launch=pedal*680*clamp(1-st.speed/7,0,1);
+ const wheelspin=st.drift*pedal*(1-car.frontDrive*.55)*car.redline*.14;
+ const targetRpm=clamp(car.idleRpm+roadRevs+launch+wheelspin,car.idleRpm,car.redline);
+ st.rpm=damp(st.rpm,targetRpm,targetRpm<st.rpm?12:8.5,dt);
  st.wheelAngle+=st.longitudinal/car.radius*dt;
  st.roll=damp(st.roll,clamp(st.yawRate*st.speed*.004*car.roll,-.09,.09),6.5,dt);
  st.pitch=damp(st.pitch,clamp(-alongForce*.0025*car.roll,-.034,.043),5.5,dt);

@@ -1,0 +1,16 @@
+Tomo Valley Drift — Enregistrements de moteurs
+
+GiocoSound, « SFX_Car_Engine_Outside_RPMLow.wav » et « SFX_Car_Engine_Outside_RPMHigh.wav » (CC0).
+https://freesound.org/people/GiocoSound/sounds/401556/
+https://freesound.org/people/GiocoSound/sounds/401551/
+
+overmedium, « v8 engine rev.wav » (CC0).
+https://freesound.org/people/overmedium/sounds/651534/
+
+Dan_AudioFile, « E-type Jaguar, car engine, rev-twice ,mono.wav » (CC BY 4.0).
+https://freesound.org/people/Dan_AudioFile/sounds/614695/
+https://creativecommons.org/licenses/by/4.0/
+
+Adaptations pour le jeu : sélection de régimes, filtrage, découpage, fondus en boucle,
+rééchantillonnage et mixage interactif avec un échappement de synthèse.
+Les enregistrements servent de matière sonore aux quatre motorisations du jeu.

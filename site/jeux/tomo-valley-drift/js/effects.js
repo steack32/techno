@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {createEngineAudio} from './engine-audio.js';
+import {vehicles} from './vehicle-specs.js';
 
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
 const smooth = (a, b, x) => {
@@ -351,31 +353,8 @@ function makePlume(scene, vehicle) {
   };
 }
 
-function crankWave(ctx) {
-  // Four slightly different cylinders across a complete 720-degree crank cycle.
-  const samples = 512, harmonics = 96, pulses = [1.0, 0.92, 0.97, 0.89];
-  const cycle = new Float32Array(samples), real = new Float32Array(harmonics), imag = new Float32Array(harmonics);
-  for (let i = 0; i < samples; i++) {
-    const p = i / samples * 4, cylinder = Math.floor(p), phase = p - cylinder;
-    const pressure = (1 - Math.exp(-78 * phase)) * Math.exp(-11.5 * phase);
-    const rebound = -0.58 * (1 - Math.exp(-24 * phase)) * Math.exp(-4.2 * phase);
-    const chatter = 0.15 * Math.sin(32 * phase + 0.16 * cylinder) * Math.exp(-7.0 * phase);
-    cycle[i] = pulses[cylinder] * (pressure + rebound + chatter);
-  }
-  for (let h = 1; h < harmonics; h++) {
-    let re = 0, im = 0;
-    for (let i = 0; i < samples; i++) {
-      const angle = TAU * i * h / samples;
-      re += Math.cos(angle) * cycle[i]; im += Math.sin(angle) * cycle[i];
-    }
-    real[h] = 2 * re / samples; imag[h] = 2 * im / samples;
-  }
-  return ctx.createPeriodicWave(real, imag);
-}
-
 function buildAudio() {
-  let ctx, nodes, muted = false, paused = false, previousGear, modelClock = 0, failed = false;
-  let rpmFiltered = 840, lastThrottle = 0, breathing = 0, gearBreathUntil = 0;
+  let ctx, nodes, engine, vehicle=vehicles.dmax, muted=false, paused=false, modelClock=0, failed=false;
   function move(param, value, time, tau = 0.045) {
     if (Number.isFinite(value)) param.setTargetAtTime(value, time, tau);
   }
@@ -398,14 +377,9 @@ function buildAudio() {
     const oscillator = (type, freq) => {
       const osc = ctx.createOscillator(); osc.type = type; osc.frequency.value = freq; return osc;
     };
-    const crank = oscillator('sine', 7), sub = oscillator('sine', 28);
-    crank.setPeriodicWave(crankWave(ctx));
-    const engineTone = filter('lowpass', 460, 0.78), barkTone = filter('bandpass', 390, 1.25);
-    const exhaust = gain(0.21), bark = gain(0.072), bottom = gain(0.048);
-    chain(crank, engineTone, exhaust, limiter);
-    chain(crank, barkTone, bark, limiter);
-    chain(sub, bottom, limiter);
-    // Stereo noise is reused for the turbo, tyres, road and coastal ambience.
+    engine=createEngineAudio(ctx,limiter);
+    engine.select(vehicle);
+    // Shared stereo texture for tyres, road and coastal ambience.
     const n = Math.max(1, Math.floor(ctx.sampleRate * 3.2));
     const buff = ctx.createBuffer(2, n, ctx.sampleRate), rng = randomSource(1031024);
     for (let c = 0; c < 2; c++) {
@@ -417,27 +391,21 @@ function buildAudio() {
       const level = gain(), hp = filter('highpass', lo), lp = filter('lowpass', hi, q);
       chain(white, hp, lp, level, limiter); return {level, lp};
     };
-    const inlet = noiseBand(720, 4400), tyres = noiseBand(510, 2300, 1.55);
+    const tyres = noiseBand(510, 2300, 1.55);
     const surface = noiseBand(48, 560), air = noiseBand(95, 1400), shore = noiseBand(65, 240);
-    const discharge = noiseBand(740, 3650), mechanical = noiseBand(270, 1800);
-    // Mechanical clatter pulses in phase with combustion.
-    const clatterMod = gain(0.016); chain(crank, clatterMod, mechanical.level.gain);
-    const whistle = oscillator('sine', 720), turbo = gain();
-    chain(whistle, turbo, limiter);
     const squealA = oscillator('triangle', 740), squealB = oscillator('sine', 1070);
     const squeal = gain(), squeal2 = gain();
     chain(squealA, squeal, limiter); chain(squealB, squeal2, limiter);
-    for (const o of [crank, sub, white, whistle, squealA, squealB]) o.start();
-    nodes = {master, limiter, crank, sub, engineTone, barkTone, exhaust, bark, bottom, inlet, tyres,
-      surface, air, shore, discharge, mechanical, clatterMod, whistle, turbo, squealA, squealB, squeal, squeal2};
+    for (const o of [white,squealA,squealB]) o.start();
+    nodes = {master,tyres,surface,air,shore,squealA,squealB,squeal,squeal2};
     outputLevel();
   }
   function idle() {
-    previousGear = undefined; lastThrottle = 0; breathing = 0; gearBreathUntil = 0; rpmFiltered = 840;
-    if (!ctx || !nodes) return;
+    modelClock=0;
+    if (!nodes) return;
+    engine.reset();
     const n = nodes, t = ctx.currentTime;
-    move(n.crank.frequency, 7, t); move(n.sub.frequency, 28, t);
-    for (const g of [n.inlet.level, n.tyres.level, n.surface.level, n.air.level, n.discharge.level, n.turbo, n.squeal, n.squeal2]) {
+    for (const g of [n.tyres.level,n.surface.level,n.air.level,n.shore.level,n.squeal,n.squeal2]) {
       g.gain.cancelScheduledValues(t);
       move(g.gain, 0, t, 0.02);
     }
@@ -458,39 +426,13 @@ function buildAudio() {
     pause(value) { paused = Boolean(value); outputLevel(); },
     setMuted(value) { muted = Boolean(value); outputLevel(); },
     reset: idle,
-    advance(dt, s, skid, kph, vehicle) {
+    setVehicle(next) { vehicle=next; engine?.select(next); },
+    advance(dt, s, skid, kph) {
       if (!ctx || !nodes || paused || ctx.state !== 'running') return;
-      const t = ctx.currentTime, n = nodes, throttle = clamp(s.throttle || 0);
-      const gravel = (s.surface === 'gravel' || s.surface === 'grass'), gear = Number.isFinite(s.gear) ? s.gear : 1;
-      const inputRpm = clamp(Number.isFinite(s.rpm) && s.rpm > 120 ? s.rpm : (820 + kph * 19), 740, 8100);
+      const t = ctx.currentTime, n = nodes;
+      const gravel = s.surface === 'gravel' || s.surface === 'grass';
       modelClock += dt;
-      rpmFiltered += (inputRpm - rpmFiltered) * (1 - Math.exp(-dt * 15));
-      const rpm = rpmFiltered, rev = clamp((rpm - 760) / 4050);
-      const idleWobble = (1 - smooth(850, 1550, rpm)) * (0.016 * Math.sin(modelClock * 14.2) + 0.008 * Math.sin(modelClock * 22.3));
-      const hz = rpm / 120 * (vehicle.cylinders / 4) * (1 + idleWobble);
-      move(n.crank.frequency, hz, t, 0.023);
-      move(n.sub.frequency, hz * 4, t, 0.027);
-      if (previousGear !== undefined && gear !== previousGear && kph > 11) {
-        gearBreathUntil = t + 0.21;
-        breathing = Math.max(breathing, 0.31 + 0.30 * lastThrottle);
-      }
-      previousGear = gear;
-      if (lastThrottle - throttle > 0.28 && rev > 0.29) breathing = Math.max(breathing, 0.52 * rev);
-      lastThrottle = throttle;
-      const load = throttle * (t < gearBreathUntil ? 0.59 : 1);
-      const boost = smooth(1270, 3170, rpm) * load * vehicle.boost;
-      breathing *= Math.exp(-7.8 * dt);
-      move(n.engineTone.frequency, 290 + rev * 620 + load * 600, t);
-      move(n.barkTone.frequency, 310 + rev * 495 + load * 100, t);
-      move(n.exhaust.gain, 0.215 + 0.10 * load + 0.045 * rev, t);
-      move(n.bark.gain, 0.045 + 0.080 * rev + 0.085 * load, t);
-      move(n.bottom.gain, 0.040 + 0.025 * load + 0.008 * rev, t);
-      move(n.mechanical.level.gain, 0.014 + 0.025 * rev + 0.008 * load, t);
-      move(n.clatterMod.gain, 0.012 + 0.019 * rev, t);
-      move(n.whistle.frequency, 690 + 1340 * rev + 260 * boost, t, 0.11);
-      move(n.turbo.gain, 0.0041 * boost, t, 0.13);
-      move(n.inlet.level.gain, 0.005 * rev + boost * 0.035, t, 0.10);
-      move(n.discharge.level.gain, breathing * 0.097 * vehicle.boost, t, 0.035);
+      engine.update(dt,s);
       const wind = smooth(10, 165, kph);
       const lateral = Math.abs(s.slip || 0), bend = Math.abs(s.steer || 0);
       const variation = Math.sin(modelClock * 20.9 + 1.25 * Math.sin(modelClock * 4.5));
@@ -501,21 +443,21 @@ function buildAudio() {
       move(n.squeal.gain, squeak * (0.016 + 0.004 * variation), t, 0.08);
       move(n.squeal2.gain, squeak * 0.009, t, 0.09);
       move(n.tyres.lp.frequency, gravel ? 1780 : tireHz * 2.2, t);
-      move(n.tyres.level.gain, (gravel ? 0.028 : 0.194) * skid, t, 0.065);
+      move(n.tyres.level.gain, (gravel ? 0.028 : 0.145) * skid, t, 0.065);
       move(n.surface.lp.frequency, (gravel ? 1320 : 470) + wind * 550, t);
       move(n.surface.level.gain, smooth(0.6, 52, kph) * (gravel ? 0.23 : 0.07) + wind * 0.045, t);
-      move(n.air.level.gain, wind * (0.135 + 0.011 * Math.sin(modelClock * 1.19)), t, 0.18);
+      move(n.air.level.gain, wind * (0.095 + 0.011 * Math.sin(modelClock * 1.19)), t, 0.18);
       move(n.shore.level.gain, (1 - wind) * (0.027 + 0.012 * Math.sin(modelClock * 0.63)), t, 0.3);
     },
   };
 }
 
 export function createEffects(scene) {
-  const vehicle = {axle:1.55, tread:1.63, cylinders:4, boost:1};
+  const vehicle = {...vehicles.dmax};
   const rubber = makeRubber(scene,vehicle), plume = makePlume(scene,vehicle), sound = buildAudio();
   let paused = false;
   return {
-    setVehicle(profile){Object.assign(vehicle,profile);},
+    setVehicle(profile){Object.assign(vehicle,profile);sound.setVehicle(profile);},
     unlock: () => sound.unlock(),
     setMuted: value => sound.setMuted(value),
     pause(value) {
@@ -536,7 +478,7 @@ export function createEffects(scene) {
       );
       rubber.place(state, skid);
       plume.advance(step, state, skid, speed);
-      sound.advance(step, state, skid, speed * 3.6, vehicle);
+      sound.advance(step, state, skid, speed * 3.6);
     },
   };
 }

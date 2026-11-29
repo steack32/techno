@@ -15,7 +15,7 @@ import {spawn,stepCar,blendState,STEP} from './drive.js';
 import {createTouchControls} from './touch.js';
 import {groundHeight,groundAttitude} from './roadside.js';
 import {buildJudgeMarkers,judgeCourses} from './judge-course.js';
-import {newRun,neutralise,measureRun} from './race-rules.js';
+import {newRun,neutralise,measureRun,scoresDrift,comboGrace} from './race-rules.js';
 import {readPersonal,savePersonal,legacyRecord,recorder,referenceTime,buildGhost} from './ghost.js';
 
 const $=id=>document.getElementById(id);
@@ -139,7 +139,7 @@ function recover(reason='Remise en piste'){
  if(!['race','countdown'].includes(mode))return;
  const station=clamp(st.safeS,track.start,track.finish-14);
  if(mode==='race'&&run)neutralise(run,reason);
- const t=st.time,progress=st.maxS;st=spawn(station,-1.7);st.time=t;st.maxS=Math.max(st.s,progress);prior={...st};
+ const t=st.time,progress=st.maxS;st=spawn(station,-1.7,vehicles[prefs.vehicle]);st.time=t;st.maxS=Math.max(st.s,progress);prior={...st};
  chain=chainLife=chainGap=0;effects.reset();cameraSnapped=false;
  toast(mode==='race'?'Remise en piste · chrono hors classement':'De retour sur la chaussée');
 }
@@ -191,14 +191,14 @@ function openPanel(which){
   if(document.body.classList.contains('touch-controls')){
    const help=document.createElement('dl');
    help.className='thumb-help';
-   help.innerHTML='<dt>Pouce gauche · Volant et gaz</dt><dd>Maintiens le volant pour accélérer. Glisse à gauche ou à droite pour braquer en gardant les gaz. Descends le pouce pour freiner. À l’arrêt, garde-le en bas pour reculer.</dd><dt>Pouce droit · Frein à main</dt><dd>Appuie sur le levier en entrant dans le virage. Relâche-le pour reprendre de l’adhérence.</dd>';
+   help.innerHTML='<dt>Pouce gauche · Volant et gaz</dt><dd>Maintiens le volant pour accélérer. Glisse à gauche ou à droite pour braquer en gardant les gaz. Descends le pouce pour freiner. À l’arrêt, garde-le en bas pour reculer.</dd><dt>Pouce droit · Frein à main</dt><dd>Braque et touche brièvement le levier. Garde un peu de volant et de gaz pour tenir la glisse, puis recentre pour raccrocher.</dd>';
    if(prefs.progressive)help.lastElementChild.textContent='Une pression amorce la glisse. Glisse vers le haut pour serrer davantage le levier et vers le bas pour le relâcher progressivement.';
    keyboardHelp=document.createElement('details');keyboardHelp.className='keyboard-help';
    const summary=document.createElement('summary');summary.textContent='Clavier et manette';
    keyboardHelp.append(summary);box.append(help,keyboardHelp);
   }
   const list=document.createElement('div');list.className='controls-list';for(const [name,...kbd] of controlsRows){const div=document.createElement('div');const label=document.createElement('span');label.textContent=name;const keys=document.createElement('span');for(const k of kbd){const t=document.createElement('kbd');t.textContent=k;keys.appendChild(t);}div.append(label,keys);list.appendChild(div);}keyboardHelp.append(list);
-  const p=document.createElement('p');p.className='fine';p.textContent='Pour lancer une glisse, braque puis donne une brève impulsion au frein à main. Relâche-le et dose le contre-braquage. Les touches WASD et les manettes compatibles sont aussi prises en charge.';keyboardHelp.append(p);
+  const p=document.createElement('p');p.className='fine';p.textContent='Braque et touche brièvement la barre d’espace. Relâche-la, garde un peu de braquage et de gaz pour tenir la glisse, puis recentre pour retrouver de l’adhérence. Les touches WASD et les manettes compatibles sont aussi prises en charge.';keyboardHelp.append(p);
   appendActions(box,[['Retour',()=>mode==='paused'?openPanel('pause'):dismiss(),'primary']]);
  }else if(which==='settings'){
   function choices(label,values,current,cb){
@@ -218,11 +218,15 @@ function openPanel(which){
   });
   choices('COMPTEUR D’IMAGES PAR SECONDE',[['Masqué',false],['Affiché',true]],prefs.performance,v=>{prefs.performance=v;savePrefs();$('perf').hidden=!v;});
   const p=document.createElement('div');p.className='dlg-links';p.append(elButton('Crédits',()=>openPanel('credits'),'plainlink'));
-  if(!window.TOMO_PORTABLE){const a=document.createElement('a');a.href='./Cote-Blanche-ThreeJS.zip?v=4';a.download='Tomo-Valley-Drift-v4.zip';a.textContent='Télécharger le jeu hors ligne';p.append(a);}
+  if(!window.TOMO_PORTABLE){const a=document.createElement('a');a.href='./Cote-Blanche-ThreeJS.zip?v=5';a.download='Tomo-Valley-Drift-v5.zip';a.textContent='Télécharger le jeu hors ligne';p.append(a);}
   box.append(p);appendActions(box,[['Valider',()=>mode==='paused'?openPanel('pause'):dismiss(),'primary']]);
  }else if(which==='credits'){
-   const p=document.createElement('p');p.className='credit-text';p.textContent='La spéciale Côte Blanche longe la baie de Sainte-Marie. Les deux boucles reprennent les tracés et le relief des circuits originaux de Nouméa et de Tomo Valley. Les quatre véhicules et les décors ont été modélisés pour ce jeu. Les sons de conduite sont synthétisés en temps réel.';const p2=p.cloneNode();p2.textContent='Chaussée adaptée de « Carrefour Nouméa » d’Austellmere sur Wikimedia Commons (CC BY 4.0). Ciel photographique « Kloppenheim 06 (Pure Sky) » de Greg Zaal et Jarod Guest pour Poly Haven (CC0). Three.js (MIT). Typographies Barlow et Barlow Condensed de Jeremy Tribby (SIL Open Font License).';
-   box.append(p,p2);appendActions(box,[['Retour aux réglages',()=>openPanel('settings'),'primary']]);
+   const p=document.createElement('p');p.className='credit-text';p.textContent='La spéciale Côte Blanche longe la baie de Sainte-Marie. Les deux boucles reprennent les tracés et le relief des circuits originaux de Nouméa et de Tomo Valley. Les quatre véhicules et les décors ont été modélisés pour ce jeu. Le son mélange des prises de vrais moteurs et un échappement de synthèse qui suit le régime.';const p2=p.cloneNode();p2.textContent='Chaussée adaptée de « Carrefour Nouméa » d’Austellmere sur Wikimedia Commons (CC BY 4.0). Ciel photographique « Kloppenheim 06 (Pure Sky) » de Greg Zaal et Jarod Guest pour Poly Haven (CC0). Three.js (MIT). Typographies Barlow et Barlow Condensed de Jeremy Tribby (SIL Open Font License).';
+   const audio=p.cloneNode();audio.textContent='Boucles moteur adaptées de GiocoSound et overmedium (CC0) et de « E-type Jaguar, car engine, rev-twice ,mono.wav » de Dan_AudioFile (CC BY 4.0). Extraits filtrés, bouclés et mixés pour le jeu. ';
+   for(const [label,url] of [['Diesel au ralenti','https://freesound.org/people/GiocoSound/sounds/401556/'],['Diesel en charge','https://freesound.org/people/GiocoSound/sounds/401551/'],['V8','https://freesound.org/people/overmedium/sounds/651534/'],['Jaguar','https://freesound.org/people/Dan_AudioFile/sounds/614695/'],['Licence CC BY 4.0','https://creativecommons.org/licenses/by/4.0/']]){
+    const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent=label;audio.append(link,' ');
+   }
+   box.append(p,p2,audio);appendActions(box,[['Retour aux réglages',()=>openPanel('settings'),'primary']]);
  }else if(which==='pause'){
    appendActions(box,[['Reprendre',dismiss,'primary'],['Recommencer',startRace],['Replacer sur la route',()=>{dismiss();recover();}],['Commandes',()=>openPanel('controls')],['Réglages',()=>openPanel('settings')],['Retour à l’accueil',menu]]);
  }else{
@@ -261,13 +265,13 @@ $('controls').onclick=()=>openPanel('controls');$('options').onclick=()=>openPan
 $('pause-toggle').onclick=togglePause;$('dialog').onclick=e=>{if(e.target===$('dialog'))dismiss();};
 function closeForNavigation(){section=null;$('dialog').hidden=true;clearInput();document.activeElement?.blur?.();}
 function parkCar(){
- st=spawn();prior={...st};simCarry=0;cameraSnapped=false;lastSector=0;raceTime=0;banked=chain=chainLife=chainGap=0;chainMult=1;menuEpoch=clock;
+ st=spawn(track.start,-2.1,vehicles[prefs.vehicle]);prior={...st};simCarry=0;cameraSnapped=false;lastSector=0;raceTime=0;banked=chain=chainLife=chainGap=0;chainMult=1;menuEpoch=clock;
  run=null;if(ghost)ghost.mesh.visible=false;if(markers)markers.visible=false;
  effects?.reset();effects?.pause(true);updateCar(st);updateHud(true);
 }
 function menu(){closeForNavigation();changeMode('menu');parkCar();requestSelection();}
 function startRace(){if(!ready)return;closeForNavigation();effects.unlock();effects.pause(false);effects.reset();applyMute();
- st=spawn();prior={...st};banked=chain=chainLife=chainGap=raceTime=simCarry=0;chainMult=1;wasColliding=0;split=[];lastSector=0;countdown=2.85;cameraSnapped=false;changeMode('countdown');
+ st=spawn(track.start,-2.1,vehicles[prefs.vehicle]);prior={...st};banked=chain=chainLife=chainGap=raceTime=simCarry=0;chainMult=1;wasColliding=0;split=[];lastSector=0;countdown=2.85;cameraSnapped=false;changeMode('countdown');
  readRecords();run=newRun(track,prefs.event==='drift');lastFinish=null;
  referenceTape=records.tape;tapeWriter=recorder(track);tapeWriter(0,st);
  if(markers)markers.visible=prefs.event==='drift';
@@ -278,7 +282,7 @@ function startRace(){if(!ready)return;closeForNavigation();effects.unlock();effe
  $('toast').classList.remove('show');toastEnd=0;updateHud(true);updateCar(st);
 }
 $('start').onclick=startRace;
-function addChain(){if(chain>=7)banked+=Math.round(chain);chain=chainLife=chainGap=0;chainMult=1;}
+function addChain(){if(chain>=2)banked+=Math.round(chain);chain=chainLife=chainGap=0;chainMult=1;}
 function finishRun(){
  addChain();
  if(!run.reason){
@@ -293,9 +297,9 @@ function scoring(dt){
  if(st.offCourse){recover('Sortie du parcours');return;}
  tapeWriter(raceTime,st);
  const verdict=measureRun(run,st,prior);
- const valid=prefs.event==='drift'&&st.speed>8.1&&Math.abs(st.slip)>.132&&st.longitudinal>3&&st.surface==='asphalt';
+ const valid=prefs.event==='drift'&&scoresDrift(st);
  if(valid){chainGap=0;chainLife+=dt;chainMult=Math.min(4,1+Math.floor(chainLife*1.2)*.15);chain+=st.speed*Math.abs(st.slip)*4.8*chainMult*dt;}
- else if(chain>0){chainGap+=dt;if(chainGap>.85)addChain();}
+ else if(chain>0){chainGap+=dt;if(chainGap>comboGrace)addChain();}
  if(st.wallCooldown>wasColliding+.1){chain=chainLife=chainGap=0;chainMult=1;}
  wasColliding=st.wallCooldown;
  const sect=st.maxS>=track.boundaries[2]?2:st.maxS>=track.boundaries[1]?1:0;
@@ -312,7 +316,7 @@ function scoring(dt){
 function updateHud(force=false){
  if(!force&&clock-lastHud<.045)return;lastHud=clock;
  $('clock').textContent=formatTime(raceTime);$('speed').textContent=Math.round(st.speed*3.6);$('gear').textContent=st.gear<0?'R':st.gear;
- $('rpm').style.transform='scaleX('+clamp(st.rpm/(5200*vehicles[prefs.vehicle].revs),.05,1)+')';$('points').textContent=fmtPoint(banked+(chain>6?chain:0));
+ $('rpm').style.transform='scaleX('+clamp(st.rpm/vehicles[prefs.vehicle].redline,.05,1)+')';$('points').textContent=fmtPoint(banked+(chain>=2?chain:0));
  const prog=clamp((st.maxS-track.start)/track.distance,0,1);$('stage-progress').style.transform='scaleX('+prog+')';
  $('sect-number').textContent='SECTEUR 0'+(lastSector+1)+' / 03';$('sect-name').textContent=track.sectors[lastSector];$('distance-left').textContent=fmtDist(track.finish-st.s);
  const objective=$('race-objective'),delta=$('chrono-delta');
@@ -334,8 +338,8 @@ function updateHud(force=false){
   }
  }
  const p=hudMap.proj(clamp(st.s,track.start,track.finish));$('map-dot').setAttribute('cx',p[0]);$('map-dot').setAttribute('cy',p[1]);
- $('combo').classList.toggle('show',chain>6);$('mult').textContent='×'+chainMult.toFixed(1).replace('.',',');$('float-score').textContent='+'+fmtPoint(chain);
- document.querySelector('.combo-bar i').style.transform='scaleX('+clamp(1-chainGap/.9,0,1)+')';
+ $('combo').classList.toggle('show',chain>=2);$('mult').textContent='×'+chainMult.toFixed(1).replace('.',',');$('float-score').textContent='+'+fmtPoint(chain);
+ document.querySelector('.combo-bar i').style.transform='scaleX('+clamp(1-chainGap/comboGrace,0,1)+')';
  const countText=mode==='countdown'?String(Math.max(1,Math.ceil(countdown))):mode==='race'&&raceTime<.82?'GO':'';
  $('count').textContent=countText;$('count-desc').textContent=mode==='countdown'?'SUR LA GRILLE':'';
 }
@@ -406,6 +410,10 @@ function animate(now){
  const inp=inputState();
  let raceDelta=mode==='race'?Math.max(0,raw):0;
  if(mode==='countdown'){
+  const car=vehicles[prefs.vehicle];
+  st.throttle=inp.throttle;
+  const freeRpm=car.idleRpm+inp.throttle*(car.redline*.55-car.idleRpm);
+  st.rpm+=(freeRpm-st.rpm)*(1-Math.exp(-6*dt));
   countdown-=dt;
   if(countdown<=0){raceDelta=-countdown;changeMode('race');raceTime=0;simCarry=0;}
  }
@@ -423,7 +431,7 @@ function animate(now){
  if(ghost&&mode==='race')ghost.update(referenceTape,Math.max(0,raceTime-STEP+simCarry),renderState,prefs.event==='chrono'&&prefs.showGhost);
  if(mode!=='paused'&&mode!=='result')sceneTime+=dt;
  world.update(sceneTime,prefs.quality!=='Fluide',prefs.quality==='Ultra');
- if(mode==='race'){
+ if(mode==='race'||mode==='countdown'){
   const r=renderState;effects.update(dt,{...r,roadHeight:(x,z)=>{const q=track.project(x,z,r.s);return groundHeight(track,q,q.lateral,x,z)+.015;}});}
  if(mode!=='menu')updateHud();
  if(mode!=='paused'&&mode!=='result')paintReflections(clock,prefs.quality==='Ultra');
