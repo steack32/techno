@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {createEngineAudio} from './engine-audio.js';
+import {createEngineAudio,preloadEngine} from './engine-audio.js';
 import {vehicles} from './vehicle-specs.js';
 
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
@@ -359,11 +359,11 @@ function buildAudio() {
     if (Number.isFinite(value)) param.setTargetAtTime(value, time, tau);
   }
   function outputLevel() {
-    if (ctx && nodes) move(nodes.master.gain, (muted || paused) ? 0 : 0.69, ctx.currentTime, 0.023);
+    if (ctx && nodes) move(nodes.master.gain, (muted || paused) ? 0 : 0.68, ctx.currentTime, 0.023);
   }
   function assemble() {
     const limiter = ctx.createDynamicsCompressor(), master = ctx.createGain();
-    limiter.threshold.value = -15; limiter.knee.value = 13; limiter.ratio.value = 4;
+    limiter.threshold.value = -9; limiter.knee.value = 8; limiter.ratio.value = 3;
     limiter.attack.value = 0.005; limiter.release.value = 0.12;
     master.gain.value = 0;
     limiter.connect(master); master.connect(ctx.destination);
@@ -419,14 +419,18 @@ function buildAudio() {
           if (!Audio) { failed = true; return; }
           ctx = new Audio({latencyHint: 'interactive'});
           assemble();
-        }
+        } else { engine.select(vehicle); }
         if (ctx.state !== 'running') return ctx.resume().catch(() => {});
       } catch { failed = true; }
     },
     pause(value) { paused = Boolean(value); outputLevel(); },
     setMuted(value) { muted = Boolean(value); outputLevel(); },
     reset: idle,
-    setVehicle(next) { vehicle=next; engine?.select(next); },
+    setVehicle(next) {
+      vehicle=next;
+      if(engine)engine.select(next);
+      else preloadEngine(next).catch(()=>{});
+    },
     advance(dt, s, skid, kph) {
       if (!ctx || !nodes || paused || ctx.state !== 'running') return;
       const t = ctx.currentTime, n = nodes;

@@ -53,7 +53,7 @@ export function createTouchControls(wheel, lever, pedalLabel) {
   function moveWheel(event) {
     const dx = event.clientX - originX;
     const lateral = Math.abs(dx) / (dx < 0 ? leftTravel : rightTravel);
-    state.steer = -Math.sign(dx) * clamp01((lateral - 0.10) / 0.90);
+    state.steer = -Math.sign(dx) * clamp01((lateral - 0.07) / 0.93);
     const down = (event.clientY - originY) / pedalTravel;
     state.throttle = clamp01((0.52 - down) / 0.34);
     state.brake = clamp01((down - 0.70) / 0.30);
@@ -66,8 +66,8 @@ export function createTouchControls(wheel, lever, pedalLabel) {
     const width = wheel.getBoundingClientRect().width;
     const reach = Math.max(32, Math.min(54, width * 0.35));
     // A thumb resting near the screen edge can still reach full lock and full brake.
-    leftTravel = Math.min(reach, Math.max(12, originX - 4));
-    rightTravel = Math.min(reach, Math.max(12, win.innerWidth - originX - 4));
+    leftTravel = Math.min(reach * 0.85, Math.max(12, originX - 4));
+    rightTravel = Math.min(reach * 0.85, Math.max(12, win.innerWidth - originX - 4));
     pedalTravel = Math.min(reach, Math.max(12, win.innerHeight - originY - 4));
     moveWheel(event);
   }, moveWheel, () => {

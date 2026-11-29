@@ -1,16 +1,48 @@
-Tomo Valley Drift — Enregistrements de moteurs
+Tomo Valley Drift — Sources des enregistrements de moteurs
 
-GiocoSound, « SFX_Car_Engine_Outside_RPMLow.wav » et « SFX_Car_Engine_Outside_RPMHigh.wav » (CC0).
-https://freesound.org/people/GiocoSound/sounds/401556/
-https://freesound.org/people/GiocoSound/sounds/401551/
+Les sons de conduite combinent des extraits de véhicules enregistrés à plusieurs régimes.
+Adaptations : sélection des prises, atténuation des bruits de micro, stabilisation de la hauteur,
+raccords de boucle, rééchantillonnage et mixage interactif selon la charge et le régime.
+Les noms des modèles ci-dessous identifient les prises utilisées.
 
-overmedium, « v8 engine rev.wav » (CC0).
-https://freesound.org/people/overmedium/sounds/651534/
+BMW M3 E46
+• Team HQ Autosport Racing, « 2007 BMW Z4 M Coupe cold start » (CC BY 3.0). Ralenti du six-cylindres S54.
+  https://commons.wikimedia.org/wiki/File:BMW_M_Coup%C3%A9_-_engine_and_exhaust_sound_(YouTube_XwL8KdiaN1I).opus
+• ccdff2, « M3 accelerate » (CC BY 3.0). Accélération d’une BMW M3.
+  https://freesound.org/people/ccdff2/sounds/343369/
+• FiExhaust, « BMW M3 G80 Competition with M Power Sound w/ Fi EXHAUST Catback X Howl Motors » (CC BY 3.0).
+  https://commons.wikimedia.org/wiki/File:BMW_M3_(G80)_Competition_with_Fi_Exhaust_-_engine_and_exhaust_sound_(YouTube_qv_a5bJeFPg).opus
 
-Dan_AudioFile, « E-type Jaguar, car engine, rev-twice ,mono.wav » (CC BY 4.0).
+Isuzu D-Max
+• ithoanglong26, « Isuzu Diesel Engine Sound » (CC0). Moteur de camion Isuzu.
+  https://freesound.org/people/ithoanglong26/sounds/546740/
+• GiocoSound, « SFX_Car_Engine_Outside_RPMLow.wav » et « SFX_Car_Engine_Outside_RPMHigh.wav » (CC0).
+  Prises extérieures de la BMW 120d.
+  https://freesound.org/people/GiocoSound/sounds/401556/
+  https://freesound.org/people/GiocoSound/sounds/401551/
+
+Ram 1500 TRX
+• sketchy.dog, « V8 Dodge RAM 1500 Engine Starting, Idling, then Driving for around 1:30 minutes. » (CC BY 4.0).
+  Enregistrement au pare-chocs arrière du Ram 1500.
+  https://freesound.org/people/sketchy.dog/sounds/760153/
+• noiseloop, « Acceleration sounds of Ford V8 5 Liter engine » (CC BY 3.0). Montées en régime complémentaires.
+  https://freesound.org/people/noiseloop/sounds/455926/
+
+Porsche Cayenne Turbo GT
+• Robo9418, « Porsche Cayenne Idling » et « 2019 Porsche Cayenne Slowly Revving » (CC0).
+  https://freesound.org/people/Robo9418/sounds/840317/
+  https://freesound.org/people/Robo9418/sounds/840305/
+• timur_kiev_carspotter, « 2017 Porsche Panamera Turbo Sport Turismo Engine Sound » (CC BY 3.0).
+  https://commons.wikimedia.org/wiki/File:Porsche_Panamera_Turbo_-_engine_and_exhaust_sound_(YouTube_kG574fZYMYU).opus
+• Hungarian Supercar Spotters, « Lamborghini Urus Start up, Sound and Acceleration » (CC BY 3.0).
+  https://commons.wikimedia.org/wiki/File:Lamborghini_Urus_-_engine_and_exhaust_sound_(YouTube_VohRqzrnZ2U).opus
+
+Licences
+CC0 : https://creativecommons.org/publicdomain/zero/1.0/
+CC BY 3.0 : https://creativecommons.org/licenses/by/3.0/
+CC BY 4.0 : https://creativecommons.org/licenses/by/4.0/
+
+Les anciens fichiers six-idle / six-load de la version 5 utilisent « E-type Jaguar, car engine, rev-twice ,mono.wav »
+de Dan_AudioFile (CC BY 4.0). Les anciens fichiers v8-idle / v8-load utilisent « v8 engine rev.wav » d’overmedium (CC0).
 https://freesound.org/people/Dan_AudioFile/sounds/614695/
-https://creativecommons.org/licenses/by/4.0/
-
-Adaptations pour le jeu : sélection de régimes, filtrage, découpage, fondus en boucle,
-rééchantillonnage et mixage interactif avec un échappement de synthèse.
-Les enregistrements servent de matière sonore aux quatre motorisations du jeu.
+https://freesound.org/people/overmedium/sounds/651534/

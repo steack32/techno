@@ -20,8 +20,9 @@ export function stepCar(st,input,dt=STEP,car=vehicles.dmax,contacts=null){
  const forward=st.vx*fx+st.vz*fz, lateral=st.vx*sx+st.vz*sz, speed=Math.hypot(forward,lateral);
  const loose=st.surface==='grass'||st.surface==='gravel';
  const unwinding=st.steer*steer<0 || Math.abs(steer)<Math.abs(st.steer);
- st.steer=damp(st.steer,steer,unwinding?12:6.6,dt);
- st.steerAngle=st.steer*(.125+.48/(1+speed*.073))*car.turn;
+ // Give quick taps a prompt response while reducing full lock as speed rises.
+ st.steer=damp(st.steer,steer,unwinding?15:10,dt);
+ st.steerAngle=st.steer*(.14+.68/(1+speed*.095))*car.turn;
  // A short pull in a turn breaks rear traction. Keeping some steering and
  // throttle holds the slide; lifting, centring or countersteering ends it.
  const moving=clamp((forward-3)/5,0,1);
@@ -44,14 +45,14 @@ export function stepCar(st,input,dt=STEP,car=vehicles.dmax,contacts=null){
  const wheelbase=2*car.axle, a=wheelbase*(1-car.frontLoad), b=wheelbase*car.frontLoad;
  const loadTransfer=clamp(drive*.0085,-.115,.075);
  const frontLoad=car.frontLoad-loadTransfer;
- const mu=(st.surface==='grass'?.57:st.surface==='gravel'?.77:st.surface==='promenade'?.98:1.25)*car.grip;
+ const mu=(st.surface==='grass'?.57:st.surface==='gravel'?.77:st.surface==='promenade'?1.10:1.54)*car.grip;
  const slipF=Math.atan2(lateral+a*st.yawRate,Math.max(1.9,Math.abs(forward)))-st.steerAngle*direction;
  const slipR=Math.atan2(lateral-b*st.yawRate,Math.max(1.9,Math.abs(forward)));
  const cornerDemand=clamp((Math.abs(st.steerAngle)*.95+Math.abs(slipR)*1.75)*speed/5,0,1);
  const powerSlip=throttle*(1-car.frontDrive)*car.powerOversteer*cornerDemand;
  const fMax=9.81*mu*frontLoad*(1-.16*throttle*car.frontDrive);
  const rMax=9.81*mu*(1-frontLoad)*(1-.47*hand-.17*st.drift)*(1-powerSlip);
- const frontForce=-fMax*Math.tanh(slipF*8.2),rearForce=-rMax*Math.tanh(slipR*8.8);
+ const frontForce=-fMax*Math.tanh(slipF*10.1),rearForce=-rMax*Math.tanh(slipR*10.0);
  const sideForce=frontForce*Math.cos(st.steerAngle)+rearForce;
  const alongForce=drive-frontForce*Math.sin(st.steerAngle);
  const bodySlip=Math.atan2(lateral,Math.max(2,Math.abs(forward)));
@@ -84,8 +85,15 @@ export function stepCar(st,input,dt=STEP,car=vehicles.dmax,contacts=null){
  if(inReverse&&st.longitudinal<.2)st.gear=-1;
  else{
   st.gear=Math.max(1,st.gear);
-  if(st.gear<6&&st.speed>shiftBands[st.gear]*car.gearing+1.1)st.gear++;
-  else if(st.gear>1&&st.speed<shiftBands[st.gear-1]*car.gearing-.9)st.gear--;
+  // Short-shift with light throttle. Keep the engaged gear on lift and leave
+  // enough hysteresis for a downshift to finish before requesting another.
+  const wheelSpeed=Math.max(0,st.longitudinal);
+  const upAt=shiftBands[st.gear]*car.gearing*(.64+.36*throttle)+1.1;
+  const downAt=shiftBands[st.gear-1]*car.gearing*(.45+.31*throttle);
+  if(st.time-st.shiftAt>.32){
+   if(st.gear<6&&throttle>.07&&wheelSpeed>upAt)st.gear++;
+   else if(st.gear>1&&wheelSpeed<downAt)st.gear--;
+  }
  }
  if(prevGear!==st.gear){st.shiftAt=st.time;st.gearGrace=.18;}
  const gearScale=st.gear<0?9:shiftBands[st.gear]*car.gearing;

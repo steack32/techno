@@ -218,14 +218,16 @@ function openPanel(which){
   });
   choices('COMPTEUR D’IMAGES PAR SECONDE',[['Masqué',false],['Affiché',true]],prefs.performance,v=>{prefs.performance=v;savePrefs();$('perf').hidden=!v;});
   const p=document.createElement('div');p.className='dlg-links';p.append(elButton('Crédits',()=>openPanel('credits'),'plainlink'));
-  if(!window.TOMO_PORTABLE){const a=document.createElement('a');a.href='./Cote-Blanche-ThreeJS.zip?v=5';a.download='Tomo-Valley-Drift-v5.zip';a.textContent='Télécharger le jeu hors ligne';p.append(a);}
+  if(!window.TOMO_PORTABLE){const a=document.createElement('a');a.href='./Cote-Blanche-ThreeJS.zip?v=6';a.download='Tomo-Valley-Drift-v6.zip';a.textContent='Télécharger le jeu hors ligne';p.append(a);}
   box.append(p);appendActions(box,[['Valider',()=>mode==='paused'?openPanel('pause'):dismiss(),'primary']]);
  }else if(which==='credits'){
-   const p=document.createElement('p');p.className='credit-text';p.textContent='La spéciale Côte Blanche longe la baie de Sainte-Marie. Les deux boucles reprennent les tracés et le relief des circuits originaux de Nouméa et de Tomo Valley. Les quatre véhicules et les décors ont été modélisés pour ce jeu. Le son mélange des prises de vrais moteurs et un échappement de synthèse qui suit le régime.';const p2=p.cloneNode();p2.textContent='Chaussée adaptée de « Carrefour Nouméa » d’Austellmere sur Wikimedia Commons (CC BY 4.0). Ciel photographique « Kloppenheim 06 (Pure Sky) » de Greg Zaal et Jarod Guest pour Poly Haven (CC0). Three.js (MIT). Typographies Barlow et Barlow Condensed de Jeremy Tribby (SIL Open Font License).';
-   const audio=p.cloneNode();audio.textContent='Boucles moteur adaptées de GiocoSound et overmedium (CC0) et de « E-type Jaguar, car engine, rev-twice ,mono.wav » de Dan_AudioFile (CC BY 4.0). Extraits filtrés, bouclés et mixés pour le jeu. ';
-   for(const [label,url] of [['Diesel au ralenti','https://freesound.org/people/GiocoSound/sounds/401556/'],['Diesel en charge','https://freesound.org/people/GiocoSound/sounds/401551/'],['V8','https://freesound.org/people/overmedium/sounds/651534/'],['Jaguar','https://freesound.org/people/Dan_AudioFile/sounds/614695/'],['Licence CC BY 4.0','https://creativecommons.org/licenses/by/4.0/']]){
-    const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent=label;audio.append(link,' ');
-   }
+   const p=document.createElement('p');p.className='credit-text';p.textContent='La spéciale Côte Blanche longe la baie de Sainte-Marie. Les deux boucles reprennent les tracés et le relief des circuits originaux de Nouméa et de Tomo Valley. Les quatre véhicules et les décors ont été modélisés pour ce jeu. Le moteur passe entre des enregistrements de ralenti, d’accélération et de décélération selon le régime et la pédale.';const p2=p.cloneNode();p2.textContent='Chaussée adaptée de « Carrefour Nouméa » d’Austellmere sur Wikimedia Commons (CC BY 4.0). Ciel photographique « Kloppenheim 06 (Pure Sky) » de Greg Zaal et Jarod Guest pour Poly Haven (CC0). Three.js (MIT). Typographies Barlow et Barlow Condensed de Jeremy Tribby (SIL Open Font License).';
+   const audio=p.cloneNode();audio.textContent='Prises de moteurs adaptées et mixées pour le jeu. ';
+   const sourcePath='assets/audio/Credits.txt',link=document.createElement('a');
+   link.textContent='Enregistrements, auteurs et licences';link.href=window.TOMO_ASSETS?.[sourcePath]||'./'+sourcePath;
+   if(window.TOMO_PORTABLE)link.download='Credits-moteurs.txt';
+   else {link.target='_blank';link.rel='noopener';}
+   audio.append(link);
    box.append(p,p2,audio);appendActions(box,[['Retour aux réglages',()=>openPanel('settings'),'primary']]);
  }else if(which==='pause'){
    appendActions(box,[['Reprendre',dismiss,'primary'],['Recommencer',startRace],['Replacer sur la route',()=>{dismiss();recover();}],['Commandes',()=>openPanel('controls')],['Réglages',()=>openPanel('settings')],['Retour à l’accueil',menu]]);
@@ -432,7 +434,7 @@ function animate(now){
  if(mode!=='paused'&&mode!=='result')sceneTime+=dt;
  world.update(sceneTime,prefs.quality!=='Fluide',prefs.quality==='Ultra');
  if(mode==='race'||mode==='countdown'){
-  const r=renderState;effects.update(dt,{...r,roadHeight:(x,z)=>{const q=track.project(x,z,r.s);return groundHeight(track,q,q.lateral,x,z)+.015;}});}
+  const r=renderState;effects.update(dt,{...r,hoodView:prefs.camera==='Capot',roadHeight:(x,z)=>{const q=track.project(x,z,r.s);return groundHeight(track,q,q.lateral,x,z)+.015;}});}
  if(mode!=='menu')updateHud();
  if(mode!=='paused'&&mode!=='result')paintReflections(clock,prefs.quality==='Ultra');
  if(prefs.quality==='Ultra'&&mode!=='paused'&&mode!=='result')world.lagoon?.reflect?.(renderer,scene,camera,clock);
